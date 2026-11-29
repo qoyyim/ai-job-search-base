@@ -15,7 +15,7 @@
 </p>
 
 <p align="center">
-  An AI-powered job application framework built on <a href="https://claude.com/claude-code">Claude Code</a>.<br>
+  An AI-powered job application framework for the Dutch market, built on <a href="https://claude.com/claude-code">Claude Code</a>.<br>
   Fork it, fill in your profile, and let Claude evaluate job postings, tailor your CV,<br>
   write cover letters, and prepare you for interviews.
 </p>
@@ -69,6 +69,23 @@ A structured workflow that turns Claude Code into a full-stack job application a
 </p>
 
 The core workflow (self-profiling, fit evaluation, and the drafter-reviewer application pipeline) is **language- and country-agnostic**. Job portal search skills live in [community-portals](https://github.com/ai-job-search-dev/community-portals), one folder per job board, owned by the people who use it: copy in the ones for your market, or build your own with `/add-portal`.
+This Dutch-market fork enables Nationale Vacaturebank, LinkedIn, and freehire sources by default; the Danish portal skills are retained as demos but disabled by default.
+
+```
+/setup          /scrape              /apply <url>
+  |                |                     |
+  v                v                     v
+Fill in        Search job           Evaluate fit
+your profile   portals              Score & recommend
+  |                |                     |
+  v                v                     v
+Profile        Present matches      Draft CV + Cover Letter
+files ready    with fit ratings     (LaTeX, tailored)
+                   |                     |
+                   v                     v
+               Pick a match         Reviewer agent critiques
+               -> /apply            -> Revise -> Final output
+```
 
 The framework encodes career guidance best practices, including structured evaluation criteria, forward-looking cover letter framing, and optional salary benchmarking.
 
@@ -137,6 +154,26 @@ It runs `bun install` in every portal CLI under `.agents/skills/*/cli/` - discov
 For zero-dependency portals such as `linkedin-search` and `freehire-search` the install is optional: they run with plain `bun`; `bun install` only pulls TypeScript dev types.
 
 </details>
+PowerShell:
+
+```powershell
+$tools = @("nationalevacaturebank-search", "werkenvoornederland-search", "linkedin-search", "freehire-search")
+foreach ($tool in $tools) {
+  Push-Location ".agents/skills/$tool/cli"
+  bun install
+  Pop-Location
+}
+```
+
+Bash / zsh / Git Bash:
+
+```bash
+for tool in nationalevacaturebank-search werkenvoornederland-search linkedin-search freehire-search; do
+  (cd .agents/skills/$tool/cli && bun install)
+done
+```
+
+For `werkenvoornederland-search`, `linkedin-search`, and `freehire-search` the install is optional: all three have zero runtime dependencies and run with plain `bun`; `bun install` only pulls TypeScript dev types.
 
 ### 3. Set up your profile
 
@@ -160,6 +197,7 @@ This searches multiple job portals for positions matching your profile, deduplic
 
 ```bash
 /apply https://boards.greenhouse.io/acme/jobs/1234567
+/apply https://www.nationalevacaturebank.nl/vacature/<vacancy-slug>
 ```
 
 If the URL can't be fetched (some job portals block automated access), you can paste the job description directly instead:
@@ -209,6 +247,83 @@ This runs the full workflow: evaluate fit, draft CV + cover letter, review with 
 - **`/add-portal`** generates a job-portal search skill for a job board in your market. It investigates the portal (search URL pattern, result structure, access rules), scaffolds the CLI skill from the same structure as the community portals, and test-runs a live query before registering. See [Job search tools](#job-search-tools) below.
 
 </details>
+`/reset` is also available, see [Starting over](#starting-over) below.
+
+## File structure
+
+```
+ai-job-search/
+├── CLAUDE.md                          # Main candidate profile + workflow rules
+├── .claude/
+│   ├── commands/
+│   │   ├── apply.md                   # /apply workflow (drafter-reviewer)
+│   │   ├── setup.md                   # /setup onboarding (documents folder, CV import, or interview)
+│   │   ├── expand.md                  # /expand competency enrichment from documents and online presence
+│   │   ├── add-template.md            # /add-template register custom templates (LaTeX, Typst, ...)
+│   │   ├── add-portal.md              # /add-portal generate a job-portal search skill for your market
+│   │   ├── rank.md                    # /rank triage scraped jobs into a ranked shortlist
+│   │   ├── outcome.md                 # /outcome record application results, archive materials
+│   │   ├── gmail-sync.md              # /gmail-sync auto-detect application status from Gmail
+│   │   ├── interview.md               # /interview stage-specific prep pack + mock interview
+│   │   ├── html-report.md             # /html-report generate application tracker dashboard
+│   │   ├── notion-sync.md             # /notion-sync one-way pipeline view in a Notion database
+│   │   └── reset.md                   # /reset wipe profile data or documents folder
+│   ├── skills/
+│   │   ├── job-application-assistant/  # Core application skill
+│   │   │   ├── SKILL.md               # Skill definition
+│   │   │   ├── 01-candidate-profile.md # Your education, experience, skills
+│   │   │   ├── 02-behavioral-profile.md# PI/DISC/personality assessment
+│   │   │   ├── 03-writing-style.md    # Tone, structure, do's and don'ts
+│   │   │   ├── 04-job-evaluation.md   # Scoring framework for job fit
+│   │   │   ├── 05-cv-templates.md     # LaTeX CV structure + tailoring rules
+│   │   │   ├── 06-cover-letter-templates.md # LaTeX cover letter templates
+│   │   │   └── 07-interview-prep.md   # STAR examples + interview framework
+│   │   ├── job-scraper/               # Job search orchestration
+│   │   └── upskill/                   # /upskill skill gap analysis and learning plan
+│   └── settings.json                  # Claude Code permissions (shared, scoped)
+├── .agents/skills/                    # Job portal CLI tools
+│   ├── jobbank-search/                # Akademikernes Jobbank (Denmark)
+│   ├── jobdanmark-search/             # Jobdanmark.dk (Denmark)
+│   ├── jobindex-search/               # Jobindex.dk (Denmark)
+│   ├── jobnet-search/                 # Jobnet.dk (Denmark, government portal)
+│   ├── nationalevacaturebank-search/   # Nationale Vacaturebank (Netherlands)
+│   ├── werkenvoornederland-search/      # Werken voor Nederland (Dutch government)
+│   ├── linkedin-search/               # LinkedIn public job listings (country-agnostic)
+│   └── freehire-search/               # freehire.me tech job aggregator (multi-market, REST API)
+├── cv/
+│   └── main_example.tex               # moderncv LaTeX template
+├── cover_letters/
+│   ├── cover.cls                      # Custom cover letter LaTeX class
+│   ├── cover_example.tex              # Example cover letter (structural reference + CI smoke test)
+│   └── OpenFonts/                     # Lato + Raleway fonts
+├── templates/                         # Custom templates registered via /add-template
+│   └── README.md                      # Folder layout instructions
+├── documents/                         # Career source materials for /setup Path A and /expand
+│   ├── README.md                      # Folder layout instructions
+│   ├── cv/                            # Master CV (PDF or .tex)
+│   ├── linkedin/                      # LinkedIn profile export (PDF)
+│   ├── diplomas/                      # Degree certificates and transcripts
+│   ├── references/                    # Reference letters
+│   └── applications/                  # Past application records (<company>_<role>/)
+├── .github/workflows/ci.yml           # CI: LaTeX smoke compiles, skill lint, CLI typechecks
+├── salary_lookup.py                   # Salary benchmarking tool (BYO data)
+├── tools/
+│   ├── check_framework_version.py     # CI check: framework_version bumped when skill files change
+│   ├── check_upstream_updates.py      # Preview which personalized files an upstream update touches
+│   ├── convert_salary_excel.py        # Convert salary Excel to JSON
+│   ├── lint_skills.py                 # CI lint for skills, commands, settings.json
+│   ├── robots_check.py                # Gate the browser-header retry against robots.txt
+│   ├── security_guards.py             # CI guards: permission allowlist, gitignore rules, manifests
+│   ├── upstream_triage.py             # Sort upstream commits into worth-reviewing vs probably-skip
+│   ├── verify_layout.py               # Measure a compiled PDF's page layout (holes, orphans, footer collisions)
+│   ├── verify_pdf.py                  # Verify a compiled PDF's page count and extractable text
+│   └── README_SALARY_TOOL.md          # Salary tool setup instructions
+├── job_scraper/                       # Scraper state (seen jobs, results)
+├── gmail_sync/                        # /gmail-sync state (processed message IDs, last sync date)
+├── upskill/                           # /upskill report output (markdown reports per run)
+├── job_search_tracker.csv             # Application tracking spreadsheet
+└── SETUP.md                           # Detailed setup guide
+```
 
 ## How `/apply` works
 
@@ -287,6 +402,13 @@ If you prefer doing it by hand, the manual route still works: update the guidanc
 ### Job search tools
 
 Job portal CLIs live in [community-portals](https://github.com/ai-job-search-dev/community-portals), not here: Danish boards under `portals/dk/`, and country-agnostic `linkedin-search` (LinkedIn's public listings, personal use only) and `freehire-search` (the [freehire.me](https://freehire.me) tech aggregator) under `portals/global/`. Each portal is owned by its users through CODEOWNERS. Copy the ones you need into `.agents/skills/` (see [step 2](#2-add-job-portals-for-your-market-optional)). If your board has no portal yet, run:
+This Dutch-market fork enables **`nationalevacaturebank-search`** for Nationale Vacaturebank listings and **`werkenvoornederland-search`** for Dutch government vacancies. `/scrape` discovers both automatically, alongside the country-agnostic `linkedin-search` and `freehire-search` skills. The four Danish CLI tools in `.agents/skills/` (Jobbank, Jobdanmark, Jobindex, Jobnet) remain installed as demos but are disabled by default.
+
+```bash
+bun run .agents/skills/nationalevacaturebank-search/cli/src/cli.ts search -q "data engineer" --city Amsterdam --jobage 14 --format table
+```
+
+To add a portal for another market, run:
 
 ```
 /add-portal
@@ -295,6 +417,12 @@ Job portal CLIs live in [community-portals](https://github.com/ai-job-search-dev
 Give it your local job board's URL. The command investigates the portal (search-URL pattern, result-page structure, robots.txt/access rules), scaffolds a CLI skill with the same structure, commands, and output contract as the community portals, and test-runs a live query before registering anything. Auth-walled portals are declined, and portals with restrictive terms get a prominent personal-use-only warning in the generated skill. The generated skill is market-specific, so contribute it to [community-portals](https://github.com/ai-job-search-dev/community-portals) rather than here; the generator itself is the universal part.
 
 Maintaining a fork adapted to your market or language? Add it to the [Community forks & adaptations](https://github.com/ai-job-search-dev/ai-job-search/discussions/78) thread so others can find it.
+This repository is a Dutch-market fork. If you maintain your own market- or language-specific fork, announce it in the [Community forks & adaptations](https://github.com/MadsLorentzen/ai-job-search/discussions/78) discussion so others can find it.
+
+The country-agnostic portal skills are available alongside the Dutch source:
+
+- **`linkedin-search`** — built on LinkedIn's public, unauthenticated `jobs-guest` endpoints. Field-agnostic, **zero runtime dependencies** (runs with just `bun`), and takes the search location as an explicit flag, so it works for any market out of the box (`-l "Berlin, Germany"`, `-l "Mumbai, Maharashtra, India"`, `-l "Remote"`, …). Intended for **personal use only** — automated access is against LinkedIn's Terms of Service, so keep volume low. See `.agents/skills/linkedin-search/SKILL.md`.
+- **`freehire-search`** — queries the [freehire.me](https://freehire.me) aggregator's public REST API (JSON, no API key). Tech-focused (software, data, engineering, DevOps, remote), multi-market via facet flags (`--region`, `--country`, `--remote`), and **zero runtime dependencies**. Unlike the HTML-scraping Danish portals, results come back structured (skills, seniority, category). The backend is MIT-licensed and [self-hostable](https://github.com/strelov1/freehire) — point `FREEHIRE_API_URL` at your own instance if you prefer. See `.agents/skills/freehire-search/SKILL.md`.
 
 ### Extending the framework: portals, templates, criteria - and borrowing from other forks
 
@@ -342,6 +470,130 @@ To wipe your profile data and start fresh:
 ### Staying up to date
 
 Upstream moves fast. Rather than pulling raw `master` and hoping, update your fork to a tagged [release](../../releases) - a weekly checkpoint that passed CI, with its changes listed on the release page. `python3 tools/check_upstream_updates.py` previews exactly which of your personalized files an update touches before you merge, and `python3 tools/upstream_triage.py` sorts the commits you're behind into "worth reviewing" vs "probably skip" (a weekly workflow can post this to a rolling issue). Full walkthrough in [SETUP.md, section 8](SETUP.md#8-pulling-upstream-updates-into-your-fork).
+
+## Best candidates
+
+The repository currently has native search integrations for **Nationale Vacaturebank, Werken voor Nederland, LinkedIn, and freehire**, while Indeed, Intermediair, and Monsterboard are only WebSearch fallbacks. New portal skills are automatically discovered by `/scrape`, so each candidate can be added independently without changing the orchestration layer.
+
+For a focus on AI/product, data, consumer-facing companies, health, and scale-ups, prioritize these portals:
+
+### 1. Werken voor Nederland - implemented
+
+Adds a genuinely separate market: ministries, regulators, executive agencies, research organizations, and public digital infrastructure. Current listings include Data & AI Advisor and Product Owner positions, often with transparent salary, hours, contract type, posting date, and deadline. That also makes it unusually useful for evaluating freedom, part-time compatibility, and earnings per hour.
+
+**Technical fit:** very strong. Search pages use visible query parameters, vacancy pages are server-rendered, and the robots file permits vacancy crawling and exposes a vacancy sitemap.
+
+**Status:** implemented as `werkenvoornederland-search`, enabled by default, and automatically discovered by `/scrape`.
+
+### 2. Magnet.me - strongest early-career and product addition
+
+Magnet adds product management, business, consulting, traineeships, and starter roles that freehire will generally miss. Its postings expose useful structured attributes such as experience range, function, salary, degree level, language, and deadline. Current examples include product-management and data-product vacancies at companies such as bol, KPN, Alliander, and financial institutions.
+
+This is particularly valuable for finding:
+
+- Associate or junior product roles
+- Product analyst and business analyst roles
+- Data-product and platform-product positions
+- Graduate programmes and traineeships
+
+**Technical fit:** medium. Public vacancy pages are parseable, but its robots rules restrict some query-based URLs. An integration should use permitted canonical category, location, and pagination paths rather than generating arbitrary query URLs.
+
+### 3. I amsterdam Job Search - best Amsterdam and international-company discovery source
+
+The official search currently exposes approximately **900 jobs from 131 companies**, with sector filters including Agri & Food, ICT, Life Sciences & Health, consulting, fintech, and sustainable innovation. It includes both local scale-ups and larger international employers, and is specifically aimed at English-speaking candidates.
+
+Its largest value is not only the listings themselves: it frequently points directly to company career pages and ATS-hosted vacancies. That can reveal positions not surfaced through the existing Dutch general board.
+
+**Technical fit:** medium. Treat it as a **discovery aggregator**:
+
+- Capture the destination vacancy URL, not just the I amsterdam page.
+- Canonicalize LinkedIn, Greenhouse, Recruitee, and employer URLs.
+- Deduplicate heavily against LinkedIn and direct-company sources.
+
+### 4. DataJobs.nl - best specialized AI/data board
+
+DataJobs is explicitly focused on Dutch data, AI, and analytics vacancies. Its current listings cover Data Analyst, Business Analyst, Data Engineer, AI Engineer, and Machine Learning Engineer, and frequently expose hours, contract type, hybrid status, and salary.
+
+It will overlap with LinkedIn and Nationale Vacaturebank, but should improve recall for smaller specialist employers and consultancies whose vacancies can disappear among generic search results.
+
+**Technical fit:** likely good. The public site has keyword and geographical search, individual vacancy pages, and consistently structured listing cards. It still needs the repository's required robots and terms validation before implementation.
+
+### 5. Emerce Jobs - high-precision digital product source
+
+Emerce Jobs is focused on Dutch e-business, digital media, and marketing. Its inventory includes product, project-management, data, e-commerce, and AI-adjacent positions. The volume is lower than a general board, but the expected precision for consumer technology, marketplaces, digital agencies, and product-led businesses is much higher.
+
+This is a particularly good complement to a consumer-behaviour and product direction.
+
+**Technical fit:** likely good-to-medium. Public search and vacancy pages are available, but exact access rules should be checked during `/add-portal`.
+
+### 6. Consultancy.nl - valuable bridge between business and technical AI
+
+Consultancy.nl has dedicated categories for **AI & GenAI, Data Science, Digital, IT Strategy, and healthcare**, including traineeships and early-career positions. Current results include Data/AI Consultant traineeships, Data Product Owner/Strategist, analytics roles, and digital-health consulting positions.
+
+This source is highly relevant for candidates who are technical enough to understand AI and business-oriented enough to shape products and implementation.
+
+**Downside:** expect significant duplication and many vacancies requiring several years of consulting experience. It should run after higher-precision sources.
+
+### 7. DevITJobs.nl - useful salary-transparent technical fallback
+
+DevITJobs focuses on Dutch technology roles and standardizes salary information in postings. It is valuable for software, data engineering, ML engineering, and adjacent technical roles, but contributes less to product-management and consumer-health discovery.
+
+**Recommendation:** second wave, or enabled only for technical search categories.
+
+### 8. AcademicTransfer - optional research and health-innovation source
+
+AcademicTransfer covers universities, university medical centres, research institutes, and research-related government or industry positions. It can surface health-data, research engineer, project manager, data steward, and applied-AI positions that general boards miss.
+
+Because the target is product and applied industry work rather than a conventional academic path, install it with `enabled: false` by default and activate it for searches such as `/scrape health research` or `/scrape applied AI`.
+
+### Recommended implementation sequence
+
+1. **Werken voor Nederland** - best combination of unique inventory, structured metadata, and technical accessibility.
+2. **DataJobs.nl** - small, focused, and directly relevant.
+3. **Emerce Jobs** - adds digital-product and consumer-tech precision.
+4. **Magnet.me** - high value, but requires more careful URL and robots handling.
+5. **I amsterdam** - valuable discovery layer, but needs destination-URL deduplication.
+6. **Consultancy.nl** - broad supplementary source.
+7. **DevITJobs and AcademicTransfer** - optional search modes.
+
+### Sources not suited to portal CLIs
+
+- **Welcome to the Jungle:** job search and matching increasingly require an account, making it unsuitable for the repository's public, unauthenticated portal model.
+- **Amsterdam Startup Map:** vacancies are now hidden behind login.
+- **DutchTechJobs and ScaleupJobs:** domains referenced in older Amsterdam job-board guides now appear to contain unrelated casino or spam content.
+- **Silicon Canals Jobs:** the former jobs link now redirects to editorial hiring content rather than a functioning vacancy board.
+- **IamExpat and Undutchables:** legitimate, but largely recruitment- or intermediary-heavy and likely to add less unique inventory than the candidates above.
+
+### Repository improvements for these integrations
+
+#### Add canonical destination URLs
+
+The existing portal contract requires `id`, `title`, `company`, `location`, `date`, and `url`, but allows additional fields. Add:
+
+```json
+{
+  "url": "listing page used by the source",
+  "applyUrl": "final employer or ATS vacancy URL",
+  "canonicalUrl": "normalized URL used for deduplication",
+  "sourceKind": "employer|official|niche-board|aggregator"
+}
+```
+
+This is particularly important for I amsterdam, Magnet, and Consultancy.nl. The current contract can accommodate additive fields without changing the shared minimum result shape.
+
+#### Prioritize original sources during deduplication
+
+```text
+direct employer / ATS
+> official sector platform
+> specialist job board
+> broad job board
+> LinkedIn or general aggregator
+```
+
+That prevents the same vacancy from appearing separately through I amsterdam, Magnet, LinkedIn, and a company career page.
+
+After these portal integrations, the highest-leverage next step would be **target-company ATS monitoring** for public Recruitee, Greenhouse, Lever, and Ashby career pages. For a scale-up-focused search, that is likely to add more unique opportunities than integrating another generic Dutch vacancy board.
 
 ## Tips for better results
 

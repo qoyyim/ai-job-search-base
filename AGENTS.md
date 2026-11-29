@@ -23,3 +23,7 @@ To prevent duplication and configuration drift across different AI agent framewo
    - **Command skills** (`cmd-setup`, `cmd-apply`, `cmd-rank`, `cmd-interview`, `cmd-outcome`, `cmd-expand`, `cmd-html-report`, `cmd-add-portal`, `cmd-add-template`, `cmd-gmail-sync`, `cmd-notion-sync`, `cmd-reset`) wrap the slash commands in `.claude/commands/`.
 5. **Tool Name Translation:**
    - The canonical specs reference Claude Code tool names (`Read`, `Write`, `WebFetch`, `Agent`, etc.). A shared [.agents/TOOL_GLOSSARY.md](.agents/TOOL_GLOSSARY.md) maps these to runtime-neutral equivalents (e.g., `WebFetch` → `read_url_content` in Antigravity). Non-Claude runtimes should consult this glossary when executing workflow steps.
+
+## Dutch-market fork
+
+This fork adds `nationalevacaturebank-search` for the Netherlands. The Danish portal demos remain installed but are disabled by default.
